@@ -1,6 +1,5 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Caption Simulator</title>
-<meta name="claude:viewport-fit-sides" content="cover">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>[hidden]{display:none!important}img{max-width:100%}</style><title>Caption Simulator</title>
+
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600;700&display=swap">
@@ -199,7 +198,7 @@ h1{font-size:clamp(22px,3vw,30px);margin:0}
 .stage[data-style="cinema"] .cap.in .tr,.stage[data-style="cinema"] .cap.in .en{animation:none}
 </style>
 
-<div class="app">
+</head><body><div class="app">
   <header class="top">
     <h1>Caption Simulator</h1>
     <p class="titletx" id="titleTx" aria-hidden="true"></p>
@@ -251,13 +250,7 @@ h1{font-size:clamp(22px,3vw,30px);margin:0}
         <label for="showEn"><input type="checkbox" id="showEn"> English above</label>
         <label for="chaos"><input type="checkbox" id="chaos"> Chaos mode</label>
         <label for="narr"><input type="checkbox" id="narr" checked> Narrator</label>
-        <label for="narrLang">reads
-          <select id="narrLang">
-            <option value="cap">Caption language</option>
-            <option value="en">English (British)</option>
-          </select>
-        </label>
-        <button class="btn" id="testVoice" type="button">Test voice</button>
+                <button class="btn" id="testVoice" type="button">Test voice</button>
         <span class="vnote" id="voiceNote"></span>
       </div>
     </section>
@@ -955,7 +948,7 @@ function updateCaption(){
   els.en.hidden=!showEn;els.en.textContent=text;
   els.tr.innerHTML=render(translate(lang,text));
   els.cap.classList.remove('in');void els.cap.offsetWidth;els.cap.classList.add('in');
-  var nl=$('narrLang').value,sk=i+'|'+lang+'|'+nl+'|'+text;
+  var nl='cap',sk=i+'|'+lang+'|'+nl+'|'+text;
   if(sk!==lastSpoken){
     var intr=lastSpoken===''||(lang+nl)!==prevLang;
     prevLang=lang+nl;lastSpoken=sk;
@@ -1175,7 +1168,7 @@ function voiceFor(A){
   }
   return null;
 }
-function curAcc(){return $('narrLang').value==='cap'?state.lang:'en'}
+function curAcc(){return true?state.lang:'en'}
 function noteVoice(key){
   var n=$('voiceNote');
   if(!tts){n.textContent='This browser has no speech voices, so the narrator is silent.';return}
@@ -1227,10 +1220,9 @@ function markInteracted(){if(!interacted){interacted=true;if(tts){try{var pu=new
 document.addEventListener('pointerdown',markInteracted);
 document.addEventListener('keydown',markInteracted);
 $('narr').addEventListener('change',function(e){if(!e.target.checked){stopSpeech();state.ff=null}lastSpoken='';capKey=''});
-$('narrLang').addEventListener('change',function(){capKey='';noteVoice()});
 $('testVoice').addEventListener('click',function(){
   interacted=true;noteVoice();
-  var acc=$('narrLang').value==='cap'?state.lang:'en',base='Good evening. You are listening to the narrator.';
+  var acc=true?state.lang:'en',base='Good evening. You are listening to the narrator.';
   speak(acc==='en'||LANG[acc].say?base:sayable(translate(acc,base)),0,0,acc,true,true);
 });
 noteVoice();
@@ -1370,5 +1362,4 @@ setClip(0);
 requestAnimationFrame(frame);
 })();
 </script>
-
 </body></html>
