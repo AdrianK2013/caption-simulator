@@ -2,7 +2,7 @@
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Pixelify+Sans:wght@400..700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&family=Caveat:wght@500..700&family=Playfair+Display:wght@600..800&family=Special+Elite&family=Silkscreen:wght@400;700&family=Pixelify+Sans:wght@400..700&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600;700&display=swap">
 <style>[hidden]{display:none!important}img{max-width:100%}
 :root{
@@ -794,10 +794,10 @@ text-shadow:3px 3px 0 var(--ink),-2px 0 0 var(--ink),2px 0 0 var(--ink),0 -2px 0
 .slate{font:400 10px/1 var(--f-head);letter-spacing:.1em;text-transform:uppercase;background:var(--ink);color:var(--parch);border:0;padding:8px 10px;box-shadow:inset 0 0 0 2px var(--parch-dd)}
 .eq{background:var(--ink);border:0;box-shadow:inset 0 0 0 2px var(--parch-dd)}
 .eq i{background:var(--gold);width:4px}
-.stage[data-style] .en,.stage[data-style] .tr{font-family:var(--f-body);-webkit-text-stroke:0;text-shadow:var(--ts);letter-spacing:.01em}
+.stage[data-style] .en,.stage[data-style] .tr{font-family:var(--cap-font,var(--f-body));-webkit-text-stroke:0;text-shadow:var(--ts);letter-spacing:.01em}
 .stage[data-style] .tr{font-weight:700}
 .stage[data-style="boxed"] .tr,.stage[data-style="boxed"] .en{text-shadow:none;background:var(--ink);box-shadow:0 0 0 3px var(--parch-dd)}
-.stage[data-style="impact"] .tr{font-family:var(--f-head);font-weight:400}
+.stage[data-style="impact"] .tr{font-family:var(--cap-font,var(--f-head));font-weight:700}
 .badge{font:400 9px/1 var(--f-head);letter-spacing:.08em;background:var(--gold);color:var(--ink);box-shadow:0 0 0 2px var(--ink);padding:4px 6px}
 
 /* controls */
@@ -850,7 +850,10 @@ kbd{font:400 9px/1 var(--f-head);color:var(--ink);background:var(--paper);border
 .opts label{background:var(--parch);color:var(--ink);border:0;box-shadow:var(--edge),var(--bev);padding:9px 12px;margin:4px;font:400 15px/1 var(--f-body);letter-spacing:0;text-transform:none;gap:10px;transition:background-color .2s ease,color .2s ease,transform .18s ease,box-shadow .25s ease}
 .opts label:hover{background:var(--parch-d);color:var(--ink);border:0}
 .opts label:has(input:checked){background:var(--parch-d);border:0}
-.opts label[for=styleSel],.opts label[for=styleSel]:hover{padding:5px 5px 5px 12px;background:var(--parch);color:var(--ink);cursor:default}
+.opts label[for=styleSel],.opts label[for=styleSel]:hover,.opts label[for=fontSel],.opts label[for=fontSel]:hover{padding:5px 5px 5px 12px;background:var(--parch);color:var(--ink);cursor:default}
+.opts select{background:var(--parch-d) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1.5l5 5 5-5' fill='none' stroke='%232a1a0e' stroke-width='2'/></svg>") no-repeat right 9px center;border:0;box-shadow:0 0 0 3px var(--ink),var(--bev);padding:7px 28px 7px 10px;margin:2px 3px;font:400 15px/1 var(--f-body);color:var(--ink);text-transform:none;letter-spacing:0}
+.opts select:hover,.opts select:focus{background-color:var(--gold-hi)}
+.opts label[for=fontSel]{cursor:default}
 .opts label.locked{color:#8a6a45}.opts label.locked input{opacity:1}
 .opts .seg{background:var(--parch-dd);border:0;box-shadow:0 0 0 3px var(--ink);padding:3px;gap:2px}
 .seg button{font:400 11px/1 var(--f-head);letter-spacing:.06em;text-transform:uppercase;color:var(--wood-d);padding:8px 10px}
@@ -1017,6 +1020,18 @@ textarea:focus{border:0;box-shadow:0 0 0 3px var(--ink),0 0 0 6px var(--gold),va
             <option value="classic">Colour</option>
             <option value="boxed">Boxed</option>
             <option value="impact">Impact</option>
+          </select>
+        </label>
+        <label for="fontSel">Font
+          <select id="fontSel" aria-label="Caption font">
+            <option value="pixel" data-f="'Pixelify Sans',monospace">Pixel</option>
+            <option value="retro" data-f="'VT323',monospace">Retro terminal</option>
+            <option value="clean" data-f="'Inter',system-ui,sans-serif">Clean</option>
+            <option value="display" data-f="'Bricolage Grotesque','Inter',sans-serif">Display</option>
+            <option value="serif" data-f="'Playfair Display',Georgia,serif">Serif</option>
+            <option value="mono" data-f="'IBM Plex Mono',ui-monospace,monospace">Mono</option>
+            <option value="type" data-f="'Special Elite','Courier New',monospace">Typewriter</option>
+            <option value="hand" data-f="'Caveat','Comic Sans MS',cursive">Handwritten</option>
           </select>
         </label>
         <label for="showEn"><input type="checkbox" id="showEn"> English above</label>
@@ -2310,6 +2325,10 @@ sc.addEventListener('pointerleave',function(){sc.classList.remove('hov')});
   badge();
 })();
 
+(function(){var sel=$('fontSel'),st=$('stage'),K='capsim-font';
+try{var v=localStorage.getItem(K);if(v&&sel.querySelector('option[value="'+v+'"]'))sel.value=v}catch(e){}
+function ap(){st.style.setProperty('--cap-font',sel.selectedOptions[0].getAttribute('data-f'))}
+sel.addEventListener('change',function(){ap();try{localStorage.setItem(K,sel.value)}catch(e){}});ap()})();
 applyLang();
 setPlaying(state.playing);
 setClip(0);
