@@ -757,7 +757,6 @@ h2{font:650 17px/1.2 var(--f-body);letter-spacing:-.02em}
 }
 *,*::before,*::after{border-radius:0!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 html{font-feature-settings:normal}
-canvas{image-rendering:-moz-crisp-edges;image-rendering:crisp-edges;image-rendering:pixelated}
 *{scrollbar-width:auto;scrollbar-color:var(--wood) var(--parch-dd)}
 ::-webkit-scrollbar{width:14px;height:14px}
 ::-webkit-scrollbar-track{background:var(--parch-dd)}
@@ -974,7 +973,7 @@ textarea:focus{border:0;box-shadow:0 0 0 3px var(--ink),0 0 0 6px var(--gold),va
       <div class="pcard">
       <div class="vp">
         <div class="stage" id="stage" data-style="cinema">
-          <canvas id="cv" width="320" height="180" role="img" aria-label="Animated clip"></canvas>
+          <canvas id="cv" width="1440" height="810" role="img" aria-label="Animated clip"></canvas>
           <video id="vid" playsinline preload="metadata" hidden></video>
           <div class="slate" id="slate"></div>
           <div class="eq" id="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
@@ -1703,11 +1702,7 @@ CLIPS.forEach(function(c){
 });
 
 /* ---------------- app ---------------- */
-/* pixel look: posterise to a small palette with ordered dithering */
-var PXB=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(function(b){return Math.round((b-7.5)*1.5)}),PXQ=new Uint8Array(320);
-(function(){var st=255/7;for(var k=0;k<320;k++){var v=Math.max(0,Math.min(255,k-32));PXQ[k]=Math.round(Math.round(v/st)*st)}})();
-function pix(c,w,h){try{var im=c.getImageData(0,0,w,h),d=im.data,i=0,x,y,t;for(y=0;y<h;y++)for(x=0;x<w;x++,i+=4){t=PXB[((y&3)<<2)|(x&3)]+32;d[i]=PXQ[d[i]+t];d[i+1]=PXQ[d[i+1]+t];d[i+2]=PXQ[d[i+2]+t]}c.putImageData(im,0,0)}catch(e){}}
-var cv=$('cv'),ctx=cv.getContext('2d',{willReadFrequently:true}),vid=$('vid');
+var cv=$('cv'),ctx=cv.getContext('2d'),vid=$('vid');
 var tts=('speechSynthesis' in window&&window.SpeechSynthesisUtterance)?window.speechSynthesis:null,voice=null,interacted=false,speaking=false,speed=1,curEnd=0,holdDeadline=0,heldMovie=false,spk=null,lastSpoken='',prevLang='';
 var reduced=false;
 try{reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){}
@@ -1788,7 +1783,7 @@ function frame(now){
       if(state.t>=dur){state.t=state.ff!=null?0:state.t-dur;state.ff=null;state.loop++;lastSpoken='';capKey=''}
     }
     ctx.setTransform(cv.width/W,0,0,cv.height/H,0,0);
-    clip.draw(ctx,state.t);pix(ctx,cv.width,cv.height);
+    clip.draw(ctx,state.t);
   }
   if(!dragging)els.scrub.value=dur>0?Math.round(state.t/dur*1000):0;
   els.scrub.style.setProperty('--p',(els.scrub.value/10)+'%');
@@ -1804,9 +1799,9 @@ function frame(now){
   var strip=$('strip');
   CLIPS.forEach(function(c,i){
     var b=document.createElement('button');b.type='button';b.className='clip';b.setAttribute('aria-pressed','false');
-    var th=document.createElement('canvas');th.width=128;th.height=72;
-    var tc=th.getContext('2d');tc.setTransform(128/W,0,0,72/H,0,0);
-    try{c.make(c.dur)(tc,c.thumb)}catch(e){}pix(tc,128,72);
+    var th=document.createElement('canvas');th.width=320;th.height=180;
+    var tc=th.getContext('2d');tc.setTransform(320/W,0,0,180/H,0,0);
+    try{c.make(c.dur)(tc,c.thumb)}catch(e){}
     var n=document.createElement('b');n.textContent=c.name;
     var d=document.createElement('i');d.textContent=fmt(c.dur);
     b.appendChild(th);b.appendChild(n);b.appendChild(d);
