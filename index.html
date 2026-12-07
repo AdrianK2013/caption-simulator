@@ -1097,7 +1097,8 @@ var W=960,H=540,TAU=Math.PI*2;
 var $=function(id){return document.getElementById(id)};
 var lerp=function(a,b,u){return a+(b-a)*u};
 var clamp=function(v,a,b){return Math.min(b,Math.max(a,v))};
-function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;var t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+var SEG=0;
+function rng(seed){seed+=SEG*977;return function(){seed|=0;seed=seed+0x6D2B79F5|0;var t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function fnv(s){var h=2166136261;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
 function rrect(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
 
@@ -1387,6 +1388,7 @@ function mkLava(D){
 
 function mkSnails(D){
   var f=D/10*.8,Tw=[11.4*f,10.2*f,8.8*f,12.1*f],cols=['#7ed957','#ff9b54','#5ac8fa','#e879f9'],shells=['#b5651d','#c0392b','#2d6a9f','#7a3f98'];
+  Tw=[Tw[SEG%4],Tw[(SEG+1)%4],Tw[(SEG+2)%4],Tw[(SEG+3)%4]];
   var r=rng(5),conf=[];
   for(var i=0;i<60;i++)conf.push({x:r()*W,v:70+r()*90,ph:r()*TAU,h:Math.round(r()*360),s:4+r()*5});
   var x0=90,x1=800,lanes=[250,320,390,460];
@@ -1699,11 +1701,20 @@ var CLIPS=[
     [31.5,36.0,'And for one moment, they line up again.']]}
 ];
 
-var STRETCH=4.8;
+/* Every clip is a real 48 seconds: the animation runs at its natural speed and repeats in 10-12 s
+   segments (each segment re-seeded so it is not an identical loop); captions are spread across the 48 s. */
+var CLIP_LEN=48;
 CLIPS.forEach(function(c){
-  c.dur*=STRETCH;c.thumb*=STRETCH;
-  c.cues.forEach(function(q){q[0]*=1.6;q[1]*=1.6});
+  var end=c.cues[c.cues.length-1][1],k=CLIP_LEN/end;
+  c.d0=c.dur;c.dur=CLIP_LEN;
+  c.cues.forEach(function(q){q[0]*=k;q[1]*=k});
 });
+function buildDraw(c){
+  var n=Math.ceil(c.dur/c.d0),ds=[],k;
+  for(k=0;k<n;k++){SEG=k;ds.push(c.make(c.d0))}
+  SEG=0;
+  return function(cx,t){var sg=Math.max(0,Math.min(n-1,Math.floor(t/c.d0)));return ds[sg](cx,Math.max(0,t-sg*c.d0))};
+}
 
 /* ---------------- app ---------------- */
 var cv=$('cv'),ctx=cv.getContext('2d'),vid=$('vid');
@@ -1736,7 +1747,7 @@ function updateCaption(){
   els.tr.innerHTML=render(translate(lang,text));
   els.cap.classList.remove('in');void els.cap.offsetWidth;els.cap.classList.add('in');
   var nl='cap',sk=i+'|'+lang+'|'+nl+'|'+text;
-  if(sk!==lastSpoken){
+  if(sk!==lastSpoken&&!dragging){
     var intr=lastSpoken===''||(lang+nl)!==prevLang;
     prevLang=lang+nl;lastSpoken=sk;
     if(!speak(nl==='cap'&&!LANG[lang].say?sayable(translate(lang,text)):text,cues[i][1],Math.max(.5,cues[i][1]-state.t),nl==='cap'?lang:'en',intr,false,function(){advance(sk)}))lastSpoken='';
@@ -1754,7 +1765,7 @@ function setClip(i){
   stopSpeech();lastSpoken='';capKey='';
   state.clip=i;state.t=0;state.ff=null;state.loop=0;capKey='';lastSec=-1;
   var c=CLIPS[i];
-  if(!c.draw)c.draw=c.make(c.dur);
+  if(!c.draw)c.draw=buildDraw(c);
   els.slate.textContent=c.name+' · '+fmt(c.dur);
   var btns=$('strip').children;
   for(var k=0;k<btns.length;k++)btns[k].setAttribute('aria-pressed',k===i?'true':'false');
@@ -1781,7 +1792,7 @@ function frame(now){
   if(state.mode==='movie'){
     state.t=vid.currentTime||0;
   }else{
-    if(state.playing){
+    if(state.playing&&!dragging){
       state.t+=state.ff!=null?dt*state.ffRate:dt;
       if(state.ff!=null&&state.ff<dur&&state.t>=state.ff){state.t=state.ff;state.ff=null}
       if(state.t>=dur){state.t=state.ff!=null?0:state.t-dur;state.ff=null;state.loop++;lastSpoken='';capKey=''}
@@ -1805,7 +1816,7 @@ function frame(now){
     var b=document.createElement('button');b.type='button';b.className='clip';b.setAttribute('aria-pressed','false');
     var th=document.createElement('canvas');th.width=320;th.height=180;
     var tc=th.getContext('2d');tc.setTransform(320/W,0,0,180/H,0,0);
-    try{c.make(c.dur)(tc,c.thumb)}catch(e){}
+    try{buildDraw(c)(tc,c.thumb)}catch(e){}
     var n=document.createElement('b');n.textContent=c.name;
     var d=document.createElement('i');d.textContent=fmt(c.dur);
     b.appendChild(th);b.appendChild(n);b.appendChild(d);
@@ -1883,6 +1894,8 @@ renderLab();
 $('playBtn').addEventListener('click',function(){setPlaying(!state.playing)});
 els.scrub.addEventListener('pointerdown',function(){dragging=true});
 window.addEventListener('pointerup',function(){dragging=false});
+els.scrub.addEventListener('change',function(){dragging=false});
+els.scrub.addEventListener('blur',function(){dragging=false});
 window.addEventListener('pointercancel',function(){dragging=false});
 els.scrub.addEventListener('input',function(){els.scrub.style.setProperty('--p',(els.scrub.value/10)+'%');
   var clip=curClip();if(!(clip.dur>0))return;
@@ -1977,7 +1990,6 @@ function advance(sk){
   var clip=curClip(),cues=cuesOf(clip),i=cueAt(cues,state.t);
   if(i<0)return;
   var nxt=i+1<cues.length?cues[i+1][0]:clip.dur,R=nxt-state.t;
-  if(R>.05){state.ffRate=clamp(R/(1+Math.random()),.3,8);state.ff=nxt}
 }
 function speak(text,end,left,acc,intr,test,done){
   if(!test){
