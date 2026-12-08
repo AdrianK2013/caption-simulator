@@ -3000,7 +3000,7 @@ function sync(){var p=pb.getAttribute('aria-label')==='Pause';sb.textContent=p?'
 sb.addEventListener('click',function(){pb.click()});new MutationObserver(sync).observe(pb,{attributes:true,attributeFilter:['aria-label']});sync()})();
 
 (function(){
-var defs=[['.pcard','Caption Simulator',2],['.lang-card','Caption Language',1],['.opts','Options',1],['.side','Library',1]],z=60,tasks=document.createElement('div');tasks.id='xpTasks';document.body.appendChild(tasks);
+var defs=[['.pcard','Caption Simulator',0],['.lang-card','Caption Language',1],['.opts','Options',1],['.side','Library',1]],z=60,tasks=document.createElement('div');tasks.id='xpTasks';document.body.appendChild(tasks);
 function mk(sel,title,ctl){
   var w=document.querySelector(sel);if(!w)return;w.classList.add('xpw');
   var bar=document.createElement('div');bar.className='xpt';var sp=document.createElement('span');sp.textContent=title;bar.appendChild(sp);
