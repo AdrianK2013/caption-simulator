@@ -3012,10 +3012,9 @@ function mk(sel,title,ctl){
     bar.addEventListener('dblclick',function(e){if(e.target.closest('button'))return;fb.click()})}
   if(ctl===1){var g=document.createElement('div');g.className='xpb';
     function B(c,l){var b=document.createElement('button');b.type='button';b.className=c;b.setAttribute('aria-label',l);g.appendChild(b);return b}
-    var bmin=B('bmin','Minimise'),bc=B('bcls','Close');bar.appendChild(g);
+    var bmin=null,bc=B('bcls','Close');bar.appendChild(g);
     tb=document.createElement('button');tb.type='button';tb.textContent=title;tasks.appendChild(tb);
     function sync(){var open=!w.classList.contains('xp-closed')&&!w.classList.contains('xp-min');tb.classList.toggle('on',open);if(window.__fit)setTimeout(window.__fit,0)}
-    bmin.addEventListener('click',function(e){e.stopPropagation();var was=false;w.classList.add('xp-min');if(was)w.style.transform=w.dataset.tf||'';sync()});
     bc.addEventListener('click',function(e){e.stopPropagation();w.classList.add('xp-closed');sync()});
     tb.addEventListener('click',function(){if(w.classList.contains('xp-closed')||w.classList.contains('xp-min')){w.classList.remove('xp-closed','xp-min');w.style.zIndex=z++}else w.classList.add('xp-min');sync()});
     sync()}
