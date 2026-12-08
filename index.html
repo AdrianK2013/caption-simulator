@@ -782,7 +782,7 @@ background:var(--title);color:#fff;font:700 13px/1 var(--f-head);text-shadow:1px
 .pcard::after,.lang-card::after,.side::after,.probox::after{content:"";display:block;position:absolute;right:-1px;top:4px;left:auto;bottom:auto;width:69px;height:21px;padding:0;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='69' height='21'><defs><linearGradient id='b' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%236ea1f8'/><stop offset='1' stop-color='%231b52d6'/></linearGradient><linearGradient id='r' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%23e99a7e'/><stop offset='1' stop-color='%23c8401c'/></linearGradient></defs><rect x='.5' y='.5' width='20' height='20' rx='3' fill='url(%23b)' stroke='%23fff'/><rect x='24.5' y='.5' width='20' height='20' rx='3' fill='url(%23b)' stroke='%23fff'/><rect x='48.5' y='.5' width='20' height='20' rx='3' fill='url(%23r)' stroke='%23fff'/><rect x='5' y='13' width='9' height='3' fill='%23fff'/><rect x='29.5' y='5.5' width='10' height='9' fill='none' stroke='%23fff' stroke-width='2'/><rect x='29' y='5' width='11' height='3' fill='%23fff'/><path d='M53 5l11 11M64 5L53 16' stroke='%23fff' stroke-width='2.4'/></svg>") no-repeat;border:0;box-shadow:none;pointer-events:none;opacity:1;animation:none}
 .side:hover::before{opacity:1;background:var(--title)}
 .pcard{overflow:visible;gap:6px;animation:none}
-.pcard .vp{background:#6b6b6b;box-shadow:inset 0 0 0 1px var(--bd2);padding:2px;border-radius:2px}
+.pcard .vp{background:#000;box-shadow:none;outline:1px solid #7f9db9;padding:0!important;border-radius:0}
 .top{padding:0 0 4px;gap:10px;align-items:center}
 .top::after{display:none}
 .mark{width:28px;height:28px;padding:7px 5px;gap:3px;background:var(--btn);box-shadow:none;border:1px solid #003c74;border-radius:4px;margin:0}
@@ -960,6 +960,8 @@ textarea:focus{border-color:#316ac5;box-shadow:none;outline:none}
 #xpTasks button{flex:0 1 160px;min-width:0;height:24px;padding:0 8px;border:1px solid #0a3a9e;border-radius:3px;background:linear-gradient(180deg,#5b9bf8 0%,#3c81f3 12%,#2e6de0 88%,#2a63cf 100%);color:#fff;font:400 12px var(--f-body);text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:inset 0 1px 0 rgba(255,255,255,.35);cursor:pointer;text-shadow:none}
 #xpTasks button:hover{filter:brightness(1.1)}
 #xpTasks button.on{background:linear-gradient(180deg,#1e52b7,#2a63cf);box-shadow:inset 1px 1px 3px rgba(0,0,0,.45);font-weight:700}
+
+.app{max-width:1800px}
 </style>
 
 <div class="app">
@@ -3032,10 +3034,19 @@ function mk(sel,title,ctl){
 }
 defs.forEach(function(d){mk(d[0],d[1],d[2])});
 var pc=document.querySelector('.pcard'),vp=pc.querySelector('.vp'),stg=document.getElementById('stage'),busy=false;
-function fit(){if(busy)return;busy=true;pc.style.width='';pc.style.alignSelf='';
+function fit(){if(busy)return;busy=true;var mn=pc.closest('.main');pc.style.width='';pc.style.height='';pc.style.flex='';pc.style.alignSelf='';if(mn)mn.style.gridTemplateColumns='';
   if(!matchMedia('(max-aspect-ratio:1/1),(max-width:620px)').matches){
-    var sw=stg.getBoundingClientRect().width,cs=getComputedStyle(vp),pad=parseFloat(cs.paddingLeft)+parseFloat(cs.paddingRight),slack=vp.clientWidth-pad-sw;
-    if(slack>1&&sw>0){pc.style.width=(pc.getBoundingClientRect().width-slack)+'px';pc.style.alignSelf='flex-start'}}
+    var cs=getComputedStyle(vp),pad=parseFloat(cs.paddingLeft)+parseFloat(cs.paddingRight),pw=pc.getBoundingClientRect().width,ph=pc.getBoundingClientRect().height,set=false;
+    for(var it=0;it<8;it++){
+      var r=stg.getBoundingClientRect(),sx=vp.clientWidth-pad-r.width,sy=vp.clientHeight-r.height;
+      if(r.width<=0||(sx<=1&&sy<=1))break;
+      if(sx>1){pw-=sx}
+      if(sy>1){ph-=sy}
+      pc.style.width=pw+'px';pc.style.alignSelf='flex-start';
+      if(sy>1||pc.style.height){pc.style.flex='0 0 auto';pc.style.height=ph+'px'}
+      if(mn){mn.style.gridTemplateColumns=Math.ceil(pw)+'px minmax(280px,520px)';mn.style.justifyContent='center'}
+      set=true}
+  }
   busy=false}
 window.__fit=fit;
 if(window.ResizeObserver){var ro=new ResizeObserver(function(){requestAnimationFrame(fit)});ro.observe(pc.parentElement);ro.observe(document.body)}
