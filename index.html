@@ -962,6 +962,23 @@ textarea:focus{border-color:#316ac5;box-shadow:none;outline:none}
 #xpTasks button.on{background:linear-gradient(180deg,#1e52b7,#2a63cf);box-shadow:inset 1px 1px 3px rgba(0,0,0,.45);font-weight:700}
 
 .app{max-width:1800px}
+.opts.xpw{display:flex;flex-wrap:wrap;min-width:0}
+.opts.xpw label,.opts.xpw .szbox{min-width:0;max-width:100%;flex-wrap:wrap}
+.opts.xpw label:has(input[type=checkbox]){white-space:nowrap;flex:0 0 auto}
+.opts.xpw select{max-width:100%}
+#xpTasks{right:8px}
+.clip,.clip[aria-pressed="true"],.clip canvas{border-radius:0!important}
+.probox::before{content:"Caption Simulator Pro"!important}
+@media (max-height:560px) and (min-aspect-ratio:1/1){
+ html,body{height:auto}
+ body{overflow:auto}
+ .app{height:auto;display:block}
+ .main{align-items:start}
+ .pcard{flex:none}
+ .pcard .vp{flex:none;container-type:normal;display:block}
+ .pcard .stage{width:100%}
+ .panel{overflow:visible}
+}
 </style>
 
 <div class="app">
@@ -2449,7 +2466,12 @@ function frame(now){
     if(!dragging)state.t=vid.currentTime||0;
   }else{
     if(state.playing&&!dragging){
-      state.t+=state.ff!=null?dt*state.ffRate:dt;
+      var adv=dt;
+      if(hold){
+        if(hold.tok!==speakTok||now>hold.deadline||(now-hold.t0>1500&&tts&&!tts.speaking&&!tts.pending))hold=null;
+        else{var rem=hold.end-.04-state.t;if(rem<=0)adv=0;else if(rem<1)adv=Math.min(rem,dt*(.3+.7*rem))}
+      }
+      state.t+=adv;
       if(state.ff!=null&&state.ff<dur&&state.t>=state.ff){state.t=state.ff;state.ff=null}
       if(state.t>=dur){state.t=state.ff!=null?0:state.t-dur;state.ff=null;state.loop++;lastSpoken='';capKey=''}
     }
@@ -2577,11 +2599,11 @@ $('applyBtn').addEventListener('click',function(){
     var n=lines.length,d=clip.dur;
     state.custom[clip.id]=lines.map(function(s,j){return[j*d/n,(j+1)*d/n,s]});
   }
-  capKey='';updateTicks();
+  capKey='';lastSpoken='';stopSpeech();updateTicks();
   $('capStatus').textContent=!lines.length?'Back to the original captions.':clip.dur>0?lines.length+' line'+(lines.length>1?'s':'')+' spread across '+(state.mode==='movie'?'your movie':clip.name)+'.':'Load a movie first, then apply your lines.';
 });
 $('resetBtn').addEventListener('click',function(){
-  delete state.custom[curClip().id];capKey='';updateTicks();$('capStatus').textContent='Back to the original captions.';
+  delete state.custom[curClip().id];capKey='';lastSpoken='';stopSpeech();updateTicks();$('capStatus').textContent='Back to the original captions.';
 });
 document.addEventListener('keydown',function(e){
   var tg=e.target,tn=tg&&tg.tagName;
@@ -2643,8 +2665,8 @@ function sayable(t){
   return plain(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\u02b0/g,'h').replace(/\u02b7/g,'w')
     .replace(/[*\u2080-\u2089]/g,'').replace(/-(?=\s|$)/g,'').replace(/\s{2,}/g,' ').trim();
 }
-var speakTok=0;
-function stopSpeech(){speakTok++;speaking=false;speed=1;if(tts){try{tts.cancel()}catch(e){}}}
+var speakTok=0,hold=null;
+function stopSpeech(){speakTok++;hold=null;speaking=false;speed=1;if(tts){try{tts.cancel()}catch(e){}}}
 function advance(sk){
   if(lastSpoken!==sk||!state.playing||state.mode!=='clip')return;
   var clip=curClip(),cues=cuesOf(clip),i=cueAt(cues,state.t);
@@ -2663,9 +2685,11 @@ function speak(text,end,left,acc,intr,test,done){
     var u=new SpeechSynthesisUtterance(text);
     if(v){u.voice=v;u.lang=v.lang}else u.lang=A.l[0];
     var est=text.length/(14*A.r/.95)+.4;
-    var boost=test?1:clamp(est/Math.max(.6,left-.15),1,1.3);
+    var boost=test?1:clamp(est/Math.max(.6,left-.15),1,1.2);
     u.rate=A.r*boost;u.pitch=A.p;
-    if(done)u.onend=function(){if(tok===speakTok)done()};
+    var fin=function(){if(hold&&hold.tok===tok)hold=null;if(tok===speakTok&&done)done()};
+    u.onend=fin;u.onerror=fin;
+    if(!test&&state.mode==='clip'){var n0=performance.now();hold={tok:tok,end:end,t0:n0,deadline:n0+(est/boost)*2500+4000}}
     noteVoice(acc);
     setTimeout(function(){if(tok!==speakTok)return;try{if(tts.paused)tts.resume();tts.speak(u)}catch(e){}},80);
     return true;
@@ -2738,6 +2762,7 @@ function enterMovie(file){
   if(movieUrl)URL.revokeObjectURL(movieUrl);
   movieUrl=URL.createObjectURL(file);movieName=file.name;
   mstat.textContent='Loading '+file.name+'\u2026';
+  stopSpeech();lastSpoken='';
   state.mode='movie';state.t=0;state.loop=0;capKey='';lastSec=-1;MOVIE.dur=0;
   vid.hidden=false;cv.hidden=true;
   vid.muted=$('mute').checked;
@@ -2767,15 +2792,15 @@ function loadSubs(file){
   fr.onload=function(){
     var cues=parseSubs(String(fr.result));
     if(!cues.length){msubs.textContent='No captions found in '+file.name+'. Use an .srt or .vtt file saved as UTF-8.';return}
-    MOVIE.cues=cues;delete state.custom.movie;capKey='';
+    MOVIE.cues=cues;delete state.custom.movie;capKey='';lastSpoken='';
     msubs.textContent=file.name+': '+cues.length+' captions loaded.'+(state.mode==='movie'?'':' Load a movie to see them.');
     updateTicks();
   };
   fr.onerror=function(){msubs.textContent='Could not read '+file.name+'.'};
   fr.readAsText(file);
 }
-$('movFile').addEventListener('change',function(e){var f=e.target.files[0];if(f)enterMovie(f)});
-$('subFile').addEventListener('change',function(e){var f=e.target.files[0];if(f)loadSubs(f)});
+$('movFile').addEventListener('change',function(e){var f=e.target.files[0];if(f)enterMovie(f);e.target.value=''});
+$('subFile').addEventListener('change',function(e){var f=e.target.files[0];if(f)loadSubs(f);e.target.value=''});
 $('mute').addEventListener('change',function(e){vid.muted=e.target.checked});
 window.addEventListener('dragover',function(e){e.preventDefault()});
 window.addEventListener('drop',function(e){e.preventDefault()});
@@ -3034,7 +3059,7 @@ function mk(sel,title,ctl){
 defs.forEach(function(d){mk(d[0],d[1],d[2])});
 var pc=document.querySelector('.pcard'),vp=pc.querySelector('.vp'),stg=document.getElementById('stage'),busy=false;
 function fit(){if(busy)return;busy=true;var mn=pc.closest('.main');pc.style.width='';pc.style.height='';pc.style.flex='';pc.style.alignSelf='';if(mn)mn.style.gridTemplateColumns='';
-  if(!matchMedia('(max-aspect-ratio:1/1),(max-width:620px)').matches){
+  if(!matchMedia('(max-aspect-ratio:1/1),(max-width:620px),(max-height:560px)').matches){
     var cs=getComputedStyle(vp),pad=parseFloat(cs.paddingLeft)+parseFloat(cs.paddingRight),pw=pc.getBoundingClientRect().width,ph=pc.getBoundingClientRect().height,set=false;
     for(var it=0;it<8;it++){
       var r=stg.getBoundingClientRect(),sx=vp.clientWidth-pad-r.width,sy=vp.clientHeight-r.height;
